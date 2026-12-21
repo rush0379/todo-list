@@ -319,23 +319,20 @@
   }
 
   /*
-    Task Summary Header:
+    Task Summary Bar:
     Displays status counters in a subtle, clean horizontal row above the list.
   */
   .todo-summary {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
     margin-block-start: 1.5rem;
     margin-block-end: 0.875rem;
     padding-block-end: 0.5rem;
     border-block-end: 1px solid var(--border-color);
-
-    .todo-summary__count {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      font-size: 0.8125rem;
-      color: var(--text-muted);
-      font-weight: 500;
-    }
+    font-size: 0.8125rem;
+    color: var(--text-muted);
+    font-weight: 500;
 
     .todo-summary__metric output {
       font-weight: 700;
@@ -426,6 +423,15 @@
    Single-purpose helper classes.
    ========================================================================== */
 @layer utilities {
+  /*
+    Ensure the native HTML 'hidden' attribute always hides elements, even when
+    a component class (like .todo-summary) sets 'display: flex' in an earlier layer.
+    Because 'utilities' comes after 'components' in @layer, no !important is needed.
+  */
+  [hidden] {
+    display: none;
+  }
+
   /*
     Visually Hidden Class:
     Crucial accessibility utility!

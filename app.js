@@ -61,6 +61,21 @@ const todoSummaryElement = document.querySelector("#todo-summary");
 const countTotalElement = document.querySelector("#count-total");
 const countActiveElement = document.querySelector("#count-active");
 const countCompletedElement = document.querySelector("#count-completed");
+const announcerElement = document.querySelector("#sr-announcer");
+
+/**
+ * Announces a brief status message to screen readers via the dedicated live region.
+ * Clearing and setting textContent ensures repeated identical messages still announce.
+ *
+ * @param {string} message - Plain-English status update for assistive technology.
+ */
+function announceStatus(message) {
+  if (!announcerElement) {
+    return;
+  }
+  announcerElement.textContent = "";
+  announcerElement.textContent = message;
+}
 
 // =============================================================================
 // 3. RENDER FUNCTION (View Layer)
@@ -237,6 +252,7 @@ function handleAddTodo(event) {
 
   // 4. Tell the Chef to re-render the screen (The Meal)
   renderTodos();
+  announceStatus(`Added task: ${newTodo.text}`);
 
   // 5. Reset the input field so it's clean and ready for the next task
   todoInputElement.value = "";
@@ -245,67 +261,102 @@ function handleAddTodo(event) {
 }
 
 /**
- * Handles clicks and interactions within the task list container.
+ * Extracts the task ID from any event originating inside a .todo-item <li>.
+ * Shared helper so click and change handlers don't duplicate DOM lookup logic.
+ *
+ * @param {EventTarget | null} target - The event.target element.
+ * @returns {string | null} The task's data-id string, or null if not found.
+ */
+function getTodoIdFromTarget(target) {
+  if (!(target instanceof HTMLElement)) {
+    return null;
+  }
+  const listItem = target.closest(".todo-item");
+  if (!(listItem instanceof HTMLElement)) {
+    return null;
+  }
+  return listItem.dataset.id ?? null;
+}
+
+/**
+ * Handles delegated 'change' events inside the task list (checkbox toggles).
+ *
+ * Why separate from 'click'?
+ * Listening to 'change' exclusively for checkboxes prevents a subtle double-trigger
+ * bug where clicking a checkbox fires both 'click' and 'change', and keeps each
+ * handler focused on a single responsibility.
+ *
+ * @param {Event} event - The native browser change event.
+ */
+function handleListChange(event) {
+  const targetElement = event.target;
+  if (!(targetElement instanceof HTMLInputElement) || targetElement.type !== "checkbox") {
+    return;
+  }
+
+  const todoId = getTodoIdFromTarget(targetElement);
+  if (!todoId) {
+    return;
+  }
+
+  const toggledTodo = todos.find((todo) => todo.id === todoId);
+
+  // Non-mutating update (Modern JS Rule):
+  // Use .map() to return a brand new array where only the targeted task's
+  // 'completed' property is updated to match the checkbox state.
+  todos = todos.map((todo) => {
+    if (todo.id === todoId) {
+      return { ...todo, completed: targetElement.checked };
+    }
+    return todo;
+  });
+
+  // Tell the Chef to re-render the screen so styles (e.g. strikethrough) update
+  renderTodos();
+
+  if (toggledTodo) {
+    const statusLabel = targetElement.checked ? "completed" : "active";
+    announceStatus(`Marked "${toggledTodo.text}" as ${statusLabel}`);
+  }
+}
+
+/**
+ * Handles delegated 'click' events inside the task list (delete button clicks).
  *
  * Pattern: Event Delegation
  * -------------------------
- * What is Event Delegation?
- * Instead of attaching individual event listeners to every single delete button
- * and checkbox (which requires adding and removing listeners every time tasks
- * are created or destroyed), we attach a SINGLE listener to the parent <ul> container!
+ * Instead of attaching a click listener to every delete button as tasks are
+ * created or destroyed, we attach ONE listener to the parent <ul> container
+ * and check if the clicked element matches [data-action="delete"].
  *
- * When any button or checkbox inside the <ul> is interacted with, the event
- * naturally "bubbles" up the DOM tree to the <ul>.
- *
- * We inspect 'event.target' to see what was clicked:
- * 1. Was it a Delete button? -> Remove task from memory and re-render.
- * 2. Was it a Checkbox? -> Toggle 'completed' state in memory and re-render.
- *
- * @param {Event} event - The browser DOM event.
+ * @param {MouseEvent} event - The native browser click event.
  */
-function handleListChange(event) {
+function handleListClick(event) {
   const targetElement = event.target;
   if (!(targetElement instanceof HTMLElement)) {
     return;
   }
 
-  // Find the parent <li> container to identify which task was interacted with
-  const listItem = targetElement.closest(".todo-item");
-  if (!(listItem instanceof HTMLElement)) {
+  const deleteButton = targetElement.closest('[data-action="delete"]');
+  if (!deleteButton) {
     return;
   }
 
-  const todoId = listItem.dataset.id;
+  const todoId = getTodoIdFromTarget(deleteButton);
   if (!todoId) {
     return;
   }
 
-  // --- ACTION 1: TOGGLE TASK COMPLETION (Checkbox) ---
-  // If the user checked or unchecked a checkbox:
-  if (targetElement instanceof HTMLInputElement && targetElement.type === "checkbox") {
-    // Non-mutating update (Modern JS Rule):
-    // Use .map() to return a brand new array where only the targeted task's
-    // 'completed' property is inverted (true becomes false, false becomes true).
-    todos = todos.map((todo) => {
-      if (todo.id === todoId) {
-        return { ...todo, completed: targetElement.checked };
-      }
-      return todo;
-    });
+  const deletedTodo = todos.find((todo) => todo.id === todoId);
 
-    // Tell the Chef to re-render the screen so styles (e.g. strikethrough) update
-    renderTodos();
-    return;
-  }
+  // Filter out the task with this ID from memory
+  todos = todos.filter((todo) => todo.id !== todoId);
 
-  // --- ACTION 2: DELETE TASK (Button) ---
-  const deleteButton = targetElement.closest('[data-action="delete"]');
-  if (deleteButton) {
-    // Filter out the task with this ID from memory
-    todos = todos.filter((todo) => todo.id !== todoId);
+  // Tell the Chef to re-render the screen
+  renderTodos();
 
-    // Tell the Chef to re-render the screen
-    renderTodos();
+  if (deletedTodo) {
+    announceStatus(`Deleted task: ${deletedTodo.text}`);
   }
 }
 
@@ -316,10 +367,10 @@ function handleListChange(event) {
 // Attach the submit event listener to the form element
 todoFormElement?.addEventListener("submit", handleAddTodo);
 
-// Attach delegated listeners to the <ul> list:
-// - 'click' catches the Delete button clicks
-// - 'change' catches the checkbox state toggles reliably across mouse and keyboard
-todoListElement?.addEventListener("click", handleListChange);
+// Attach dedicated delegated listeners to the <ul> list:
+// - 'click' handles Delete button clicks only
+// - 'change' handles checkbox state toggles cleanly across mouse and keyboard
+todoListElement?.addEventListener("click", handleListClick);
 todoListElement?.addEventListener("change", handleListChange);
 
 // Perform initial render on script load to display initial in-memory tasks

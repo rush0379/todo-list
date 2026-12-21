@@ -102,41 +102,58 @@
     <!--
       Task Summary & Counters:
       Displays live computed metrics: total tasks, active tasks, and completed tasks.
-      Uses semantic <output> elements to indicate calculated values to screen readers.
+      Uses a plain <p> (since a stats bar is not a section header) with semantic
+      <output> elements to indicate calculated values to screen readers.
     -->
-    <header class="todo-summary" id="todo-summary" aria-label="Task statistics">
-      <p class="todo-summary__count">
-        <span class="todo-summary__metric">
-          Total: <output id="count-total">0</output>
-        </span>
-        <span class="todo-summary__divider" aria-hidden="true">•</span>
-        <span class="todo-summary__metric">
-          Active: <output id="count-active">0</output>
-        </span>
-        <span class="todo-summary__divider" aria-hidden="true">•</span>
-        <span class="todo-summary__metric">
-          Completed: <output id="count-completed">0</output>
-        </span>
-      </p>
-    </header>
+    <p id="todo-summary" class="todo-summary">
+      <span class="todo-summary__metric">
+        Total: <output id="count-total">0</output>
+      </span>
+      <span class="todo-summary__divider" aria-hidden="true">•</span>
+      <span class="todo-summary__metric">
+        Active: <output id="count-active">0</output>
+      </span>
+      <span class="todo-summary__divider" aria-hidden="true">•</span>
+      <span class="todo-summary__metric">
+        Completed: <output id="count-completed">0</output>
+      </span>
+    </p>
 
     <!--
       Task List:
-      'aria-live="polite"' tells screen readers to announce additions and removals
-      when they occur, but politely waits until the user is not in the middle of typing or speaking.
+      'role="list"' restores list semantics in Safari/VoiceOver, which otherwise
+      drops them when CSS applies 'list-style: none'.
     -->
-    <ul id="todo-list" class="todo-list" aria-live="polite">
+    <ul id="todo-list" class="todo-list" role="list">
       <!-- Dynamically populated from JavaScript memory via app.js -->
     </ul>
 
     <!--
-      Empty State Message:
-      Hidden by default with the native HTML 'hidden' attribute because we currently have sample tasks.
-      When the task list is empty, removing 'hidden' will display this friendly message.
+      Dedicated Screen Reader Live Region:
+      Instead of putting aria-live on the <ul> (which would re-announce every item
+      whenever replaceChildren() redraws the list), app.js writes short status
+      updates here (e.g., "Added task: ...").
+      - 'class="visually-hidden"': Hidden visually, readable by screen readers.
+      - 'role="status"' + 'aria-live="polite"': Announces updates without interrupting.
+      - 'aria-atomic="true"': Reads the entire message as one unit.
     -->
-    <p id="empty-state" class="empty-state" hidden>
+    <div id="sr-announcer" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <!--
+      Empty State Message:
+      Visible by default in the initial HTML and hidden by app.js when tasks exist.
+    -->
+    <p id="empty-state" class="empty-state">
       No tasks yet. Add one above to get started!
     </p>
+
+    <!--
+      Progressive Enhancement Fallback:
+      Shown only if the user's browser has JavaScript disabled.
+    -->
+    <noscript>
+      <p class="empty-state">JavaScript is required to use the Task Tracker.</p>
+    </noscript>
   </main>
 </body>
 </html>
