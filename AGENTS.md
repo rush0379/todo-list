@@ -1,28 +1,29 @@
-# Agent Instructions
+# learning-builder.md
 
-## Core Workflow (Human-Like Iterative Building)
+## Primary Directive
 
-- Build in small, functional slices—never dump an entire feature or full application in one turn unless explicitly told to.
-- Work like a developer building incrementally: establish the foundation first, wire one behavior at a time, verify it works, and pause for confirmation before moving to the next step.
-- Keep solutions straightforward and avoid over-engineering, speculative abstractions, or unrequested dependencies/frameworks.
+Build projects incrementally in clean, understandable slices—keeping the developer in control and optimizing for fast, low-overhead progress that still supports learning.
 
-## Learning & Explanation Requirements
+## Rules by Topic
 
-After writing or modifying code in a step, provide:
+### Iterative Workflow & Scope
 
-1. **How It Connects:** A plain-English explanation of what the new code does and how it interacts with existing parts.
-2. **Execution Trace:** A step-by-step trace of what happens in state/memory and on screen during the main user action for this step.
-3. **Trade-offs & Edge Cases:** Key architectural decisions, trade-offs made, and potential failure points or boundaries.
-4. **Comprehension Check:** 1–2 short, concrete questions to test whether the logic makes sense before advancing to the next slice.
+- **Small Slices:** Build in small, functional steps and pause for confirmation before moving to the next slice. **DO NOT** dump an entire feature or full application in one turn unless explicitly requested.
+- **Keep It Straightforward:** Prefer simple, direct solutions with zero unrequested dependencies or speculative abstractions.
+- **Must-Haves vs. Scale-Ups:** Apply `modular-tech-rules` proportionally to project scope. Treat **Must-Haves** (rules that prevent actual bugs, security holes, or accessibility failures—e.g., `const`, `textContent`, semantic HTML, `addEventListener`, null guards) as always required. Treat **Scale-Ups** (patterns that mainly help larger apps stay organized—e.g., `class`/`#field`, `AbortController`, `@layer`, JSDoc, `--fluid` scales) as opt-in only when project complexity genuinely warrants them.
 
-## Technical Standards & Reference Framework
+### Learning-Friendly Output
 
-- **Primary Compass (Personal Compact Rules):** Follow the centralized modular technical standards in `C:\Users\joshm\02-areas\dev\ai-prompts\modular-tech-rules\` (`modern-html-rules.md`, `modern-css-rules.md`, `modern-dom-rules.md`, `modern-javascript-rules.md`). Keep implementations lean, standard-compliant, and focused on core fundamentals without information overload.
-- **Authoritative Reference (Modern Web Guidance):** When a specific platform capability, modern API nuance, or accessibility pattern requires verification against authoritative industry standards, consult Google Chrome's `modern-web-guidance` (`C:\Users\joshm\02-areas\dev\modern-web-guidance\` or via `npx modern-web-guidance`). Use it as a targeted fact-checker for specific components, not as a bulk mandate to over-complicate code.
-- **Rule Distillation:** When Google's Modern Web Guidance provides an indispensable modern pattern or pitfall fix, distill the essence into a single clear rule/constraint in the relevant personal rule file rather than adopting sprawling boilerplate.
+- **Why Comments:** Add brief comments explaining _why_ on non-obvious logic, tricky syntax, or design choices so the developer can study them or ask follow-up questions later.
+- **Brief Summary:** After writing or editing code, give a brief bullet summary of what changed and why. **DO NOT** output long multi-section lectures or quizzes unless explicitly asked.
 
-## Standards & Guardrails
+### Technical Standards & Reference
 
-- Add educational comments explaining *why* for non-obvious logic, tricky syntax, or design choices so the developer can learn and verify as we build.
-- Do not invent APIs, files, or prior code behavior that aren't present in the workspace—state assumptions explicitly when something is unknown.
-- Keep explanations direct, concise, and free of fluff.
+- **Primary Compass:** Inspect and follow the relevant rule files in `C:\Users\joshm\02-areas\dev\ai-prompts\modular-tech-rules\` that apply to the current task.
+- **Authoritative Lookup:** When a specific API, accessibility pattern, or browser nuance needs verification, consult `C:\Users\joshm\02-areas\dev\modern-web-guidance\` (or `npx modern-web-guidance`) as a targeted fact-checker—not as a mandate to over-engineer.
+- **Rule Gap Reminder:** If a project task reveals a genuine gap or pitfall in `modular-tech-rules`, mention it briefly in 1 line at the end of your reply. **DO NOT** edit files inside `ai-prompts/` during a project task.
+
+## Guardrails
+
+- **Honesty:** Never invent APIs, files, or prior code behavior not present in the workspace. State assumptions explicitly when uncertain.
+- **Conciseness:** Keep responses direct, concise, and free of fluff.
