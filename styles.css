@@ -344,6 +344,42 @@
     }
   }
 
+  /*
+    Status Filter Controls:
+    Styling directly off [aria-pressed="true"] keeps visual state and
+    accessibility state locked together as a single source of truth.
+  */
+  .todo-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-block-end: 1rem;
+
+    .todo-filters__btn {
+      padding-block: 0.375rem;
+      padding-inline: 0.75rem;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background-color: var(--surface-bg);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+
+      &:hover {
+        color: var(--text-primary);
+        border-color: var(--brand-primary);
+      }
+
+      /* Active filter state driven directly by the ARIA attribute */
+      &[aria-pressed="true"] {
+        background-color: var(--brand-primary);
+        color: oklch(1 0 0);
+        border-color: var(--brand-primary);
+      }
+    }
+  }
+
   .todo-list {
     display: flex;
     flex-direction: column;

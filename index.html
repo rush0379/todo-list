@@ -120,6 +120,26 @@
     </p>
 
     <!--
+      Status Filter Controls:
+      - Uses a <div> with role="group" + aria-label because these are in-place
+        filter toggles, not page navigation links (so <nav> is not appropriate).
+      - Each native <button type="button"> uses 'aria-pressed="true|false"' to
+        communicate the active toggle state to both screen readers AND CSS.
+      - 'data-filter' gives JavaScript a clean hook for event delegation.
+    -->
+    <div id="todo-filters" class="todo-filters" role="group" aria-label="Filter tasks">
+      <button type="button" class="todo-filters__btn" data-filter="all" aria-pressed="true">
+        All
+      </button>
+      <button type="button" class="todo-filters__btn" data-filter="active" aria-pressed="false">
+        Active
+      </button>
+      <button type="button" class="todo-filters__btn" data-filter="completed" aria-pressed="false">
+        Completed
+      </button>
+    </div>
+
+    <!--
       Task List:
       'role="list"' restores list semantics in Safari/VoiceOver, which otherwise
       drops them when CSS applies 'list-style: none'.

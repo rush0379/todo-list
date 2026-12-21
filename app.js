@@ -42,6 +42,18 @@ let todos = [
   },
 ];
 
+/**
+ * @typedef {"all" | "active" | "completed"} FilterStatus
+ */
+
+/**
+ * Tracks which filter tab is currently selected.
+ * Notice: Changing this NEVER deletes tasks from 'todos'—it only controls
+ * which slice of 'todos' gets rendered to the screen.
+ * @type {FilterStatus}
+ */
+let currentFilter = "all";
+
 // =============================================================================
 // 2. DOM ELEMENT REFERENCES
 // =============================================================================
@@ -61,6 +73,8 @@ const todoSummaryElement = document.querySelector("#todo-summary");
 const countTotalElement = document.querySelector("#count-total");
 const countActiveElement = document.querySelector("#count-active");
 const countCompletedElement = document.querySelector("#count-completed");
+const todoFiltersElement = document.querySelector("#todo-filters");
+const filterButtons = document.querySelectorAll("[data-filter]");
 const announcerElement = document.querySelector("#sr-announcer");
 
 /**
@@ -163,12 +177,63 @@ function updateSummaryCounters() {
   countActiveElement.textContent = String(active);
   countCompletedElement.textContent = String(completed);
 
-  // Hide the summary row if there are no tasks at all to keep UI clean
-  todoSummaryElement.hidden = total === 0;
+  // Hide the summary row and filter bar if there are no tasks at all
+  const isEmpty = total === 0;
+  todoSummaryElement.hidden = isEmpty;
+  if (todoFiltersElement) {
+    todoFiltersElement.hidden = isEmpty;
+  }
 }
 
 /**
- * Synchronizes the DOM with the current in-memory 'todos' array.
+ * Returns the subset of 'todos' that matches the current filter without
+ * modifying the original 'todos' array in memory.
+ *
+ * @returns {TodoItem[]} Filtered list of tasks to display.
+ */
+function getFilteredTodos() {
+  if (currentFilter === "active") {
+    return todos.filter((todo) => !todo.completed);
+  }
+  if (currentFilter === "completed") {
+    return todos.filter((todo) => todo.completed);
+  }
+  return todos;
+}
+
+/**
+ * Returns a contextual empty-state message depending on whether the entire
+ * list is empty or just the currently selected filter view.
+ *
+ * @returns {string} Message to show inside #empty-state.
+ */
+function getEmptyStateMessage() {
+  if (todos.length === 0) {
+    return "No tasks yet. Add one above to get started!";
+  }
+  if (currentFilter === "active") {
+    return "No active tasks! Everything is completed.";
+  }
+  return "No completed tasks yet.";
+}
+
+/**
+ * Syncs the 'aria-pressed' attribute on every filter button with 'currentFilter'.
+ * Because CSS styles &[aria-pressed="true"], updating this one attribute updates
+ * both the screen reader state and the visual highlight at the same time.
+ */
+function updateFilterButtons() {
+  filterButtons.forEach((button) => {
+    if (!(button instanceof HTMLButtonElement)) {
+      return;
+    }
+    const isSelected = button.dataset.filter === currentFilter;
+    button.setAttribute("aria-pressed", String(isSelected));
+  });
+}
+
+/**
+ * Synchronizes the DOM with the current in-memory 'todos' array and 'currentFilter'.
  *
  * How replaceChildren() works:
  * Instead of manually looping to remove old children or wiping with innerHTML = "",
@@ -180,25 +245,26 @@ function renderTodos() {
     return;
   }
 
-  // 1. Update the computed metrics (total, active, completed)
+  // 1. Update the computed metrics (total, active, completed) and filter button states
   updateSummaryCounters();
+  updateFilterButtons();
 
-  // 2. Check if we have any tasks in memory
-  const hasTodos = todos.length > 0;
+  // 2. Compute which tasks should be visible under the current filter
+  const visibleTodos = getFilteredTodos();
+  const hasVisibleTodos = visibleTodos.length > 0;
 
-  // 3. Update empty state visibility using the native 'hidden' attribute
-  emptyStateElement.hidden = hasTodos;
-
-  // 4. If there are no tasks, empty the list element and exit early
-  if (!hasTodos) {
+  // 3. Update empty state visibility and contextual text
+  emptyStateElement.hidden = hasVisibleTodos;
+  if (!hasVisibleTodos) {
+    emptyStateElement.textContent = getEmptyStateMessage();
     todoListElement.replaceChildren();
     return;
   }
 
-  // 5. Map each data object in our in-memory array to a real DOM element
-  const todoElements = todos.map((todo) => createTodoElement(todo));
+  // 4. Map each visible task object to a real DOM element
+  const todoElements = visibleTodos.map((todo) => createTodoElement(todo));
 
-  // 6. Atomically mount all elements into the <ul>
+  // 5. Atomically mount all elements into the <ul>
   todoListElement.replaceChildren(...todoElements);
 }
 
@@ -360,12 +426,47 @@ function handleListClick(event) {
   }
 }
 
+/**
+ * Handles delegated clicks on the filter bar (All / Active / Completed).
+ *
+ * @param {MouseEvent} event - The native browser click event.
+ */
+function handleFilterClick(event) {
+  const targetElement = event.target;
+  if (!(targetElement instanceof HTMLElement)) {
+    return;
+  }
+
+  const filterButton = targetElement.closest("[data-filter]");
+  if (!(filterButton instanceof HTMLButtonElement)) {
+    return;
+  }
+
+  const nextFilter = filterButton.dataset.filter;
+  if (nextFilter !== "all" && nextFilter !== "active" && nextFilter !== "completed") {
+    return;
+  }
+
+  // Early return: avoid unnecessary re-render if the user clicked the active filter
+  if (nextFilter === currentFilter) {
+    return;
+  }
+
+  // Update filter state in memory (does NOT modify 'todos') and re-render
+  currentFilter = nextFilter;
+  renderTodos();
+  announceStatus(`Showing ${currentFilter} tasks`);
+}
+
 // =============================================================================
 // 5. INITIALIZATION & EVENT LISTENERS
 // =============================================================================
 
 // Attach the submit event listener to the form element
 todoFormElement?.addEventListener("submit", handleAddTodo);
+
+// Attach delegated click listener to the filter button group
+todoFiltersElement?.addEventListener("click", handleFilterClick);
 
 // Attach dedicated delegated listeners to the <ul> list:
 // - 'click' handles Delete button clicks only
